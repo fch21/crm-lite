@@ -1,0 +1,12 @@
+node_modules
+.idea
+.DS_Store
+dist
+cdk.out
+.env
+.env.*
+.flutter-plugins
+.flutter-plugins-dependencies
+build
+.dart_tool
+.packages

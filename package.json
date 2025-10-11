@@ -1,0 +1,12 @@
+{
+    "name": "crm-lite-monorepo",
+    "private": true,
+    "version": "0.0.1",
+    "workspaces": ["infra", "api"],
+    "scripts": {
+      "lint": "echo 'add linters later'",
+      "format": "echo 'add prettier later'"
+    },
+    "packageManager": "pnpm@10.18.1"
+  }
+  
