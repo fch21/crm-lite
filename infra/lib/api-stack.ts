@@ -4,11 +4,15 @@ import * as apigw from 'aws-cdk-lib/aws-apigateway';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodeLambda from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 
 export interface ApiStackProps extends StackProps {
   /** The User Pool used to protect API routes via Cognito authorizer. */
   readonly userPool: cognito.IUserPool;
+  /** DynamoDB table used by API lambdas to store CRM data. */
+  readonly table: dynamodb.ITable;
 }
 
 export class ApiStack extends Stack {
@@ -31,6 +35,10 @@ export class ApiStack extends Stack {
       runtime: lambda.Runtime.NODEJS_20_X, // Use modern Node.js 20 for security and features
       memorySize: 128,
       timeout: Duration.seconds(5),
+      environment: {
+        // Surface table name for potential reads/writes; avoids hardcoding in code
+        TABLE_NAME: props.table.tableName,
+      },
     });
 
     // Create a REST API to expose endpoints; good default for simple CRUD + healthchecks
@@ -57,6 +65,22 @@ export class ApiStack extends Stack {
     });
 
     this.apiUrl = this.restApi.url;
+
+    // Grant minimum required permissions to API lambdas to operate on the table
+    // We intentionally limit actions and scope to table + its GSIs
+    const tableArn = props.table.tableArn;
+    const tableIndexesArn = `${tableArn}/index/*`;
+    const ddbMinimalPolicy = new PolicyStatement({
+      actions: [
+        'dynamodb:GetItem',
+        'dynamodb:PutItem',
+        'dynamodb:Query',
+        'dynamodb:UpdateItem',
+        'dynamodb:DeleteItem',
+      ],
+      resources: [tableArn, tableIndexesArn],
+    });
+    this.healthFn.addToRolePolicy(ddbMinimalPolicy);
   }
 }
 

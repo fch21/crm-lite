@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as apigw from 'aws-cdk-lib/aws-apigateway';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
 
 export interface OutputsStackProps extends StackProps {
@@ -9,6 +10,7 @@ export interface OutputsStackProps extends StackProps {
   readonly userPoolClientId: string;
   readonly hostedUiDomain: string;
   readonly apiUrl: string;
+  readonly table?: dynamodb.ITable;
 }
 
 export class OutputsStack extends Stack {
@@ -38,6 +40,20 @@ export class OutputsStack extends Stack {
       value: props.apiUrl,
       exportName: `${cdk.Stack.of(this).stackName}:ApiUrl`,
     });
+
+    if (props.table) {
+      // Table ARN uniquely identifies the DynamoDB resource across AWS
+      new CfnOutput(this, 'CrmTableArn', {
+        value: props.table.tableArn,
+        exportName: `${cdk.Stack.of(this).stackName}:CrmTableArn`,
+      });
+
+      // Table Name is convenient for SDK calls and diagnostics
+      new CfnOutput(this, 'CrmTableName', {
+        value: props.table.tableName,
+        exportName: `${cdk.Stack.of(this).stackName}:CrmTableName`,
+      });
+    }
   }
 }
 
