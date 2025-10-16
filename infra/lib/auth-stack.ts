@@ -1,5 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Stack, StackProps } from 'aws-cdk-lib';
+import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import { Construct } from 'constructs';
 
@@ -33,14 +33,15 @@ export class AuthStack extends Stack {
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
     });
 
-    // Create a User Pool Client configured for PKCE (no client secret) and Authorization Code flow
+    // Create a User Pool Client configured for Authorization Code flow (PKCE in production)
     this.userPoolClient = this.userPool.addClient('UserPoolClient', {
-      generateSecret: false, // PKCE requires public client without secret
+      generateSecret: false, // PKCE requires a public client without a client secret
       disableOAuth: false,
       oAuth: {
-        flows: { authorizationCodeGrant: true },
-        // Temporary callback URIs for local/dev and a custom scheme
-        callbackUrls: ['http://localhost:5173/callback', 'myapp://callback'],
+        // Enable Authorization Code for production (with PKCE) and Implicit for quick local testing only
+        flows: { authorizationCodeGrant: true, implicitCodeGrant: true },
+        // Local/dev callback URL for testing the OAuth redirect flow
+        callbackUrls: ['http://localhost:5173/callback'],
         // OpenID Connect scopes needed by most apps to identify the user
         scopes: [
           cognito.OAuthScope.OPENID,
@@ -53,22 +54,37 @@ export class AuthStack extends Stack {
     });
 
     // Add a Cognito-hosted domain so we can use the Hosted UI (reduces custom UI work)
-    const domainPrefix = props?.domainPrefix ?? this.defaultDomainPrefix();
+    // Domain prefix must be globally unique in the region; for demos we compose account+region
+    const domainPrefix = (props?.domainPrefix ?? this.defaultDomainPrefix()).toLowerCase();
     this.userPool.addDomain('HostedUiDomain', {
       cognitoDomain: { domainPrefix },
     });
 
     // Compute the Hosted UI base domain URL for use in frontends and outputs
     this.hostedUiDomain = `https://${domainPrefix}.auth.${cdk.Stack.of(this).region}.amazoncognito.com`;
+
+    // Useful outputs for consumers (frontend env, manual testing)
+    new CfnOutput(this, 'HostedUIDomain', {
+      value: this.hostedUiDomain,
+      exportName: `${cdk.Stack.of(this).stackName}:HostedUIDomain`,
+    });
+    new CfnOutput(this, 'UserPoolId', {
+      value: this.userPool.userPoolId,
+      exportName: `${cdk.Stack.of(this).stackName}:UserPoolId`,
+    });
+    new CfnOutput(this, 'UserPoolClientId', {
+      value: this.userPoolClient.userPoolClientId,
+      exportName: `${cdk.Stack.of(this).stackName}:UserPoolClientId`,
+    });
   }
 
-  /** Build a mostly-unique domain prefix from stack name and account (good enough for demos). */
+  /** Build a region/account-unique domain prefix for Hosted UI (good enough for demos). */
   private defaultDomainPrefix(): string {
-    const base = `${cdk.Stack.of(this).stackName}-${cdk.Stack.of(this).account}`
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, '-');
-    // Cognito domain prefix must be <= 63 chars
-    return base.slice(0, 63);
+    const acc = cdk.Stack.of(this).account;
+    const reg = cdk.Stack.of(this).region;
+    // Format: crmlite-<account>-<region> to keep uniqueness and readability
+    const base = `crmlite-${acc}-${reg}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    return base.slice(0, 63); // max allowed by Cognito
   }
 }
 

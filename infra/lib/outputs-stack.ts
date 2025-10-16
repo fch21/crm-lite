@@ -3,6 +3,7 @@ import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as apigw from 'aws-cdk-lib/aws-apigateway';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 
 export interface OutputsStackProps extends StackProps {
@@ -11,6 +12,7 @@ export interface OutputsStackProps extends StackProps {
   readonly hostedUiDomain: string;
   readonly apiUrl: string;
   readonly table?: dynamodb.ITable;
+  readonly bucket?: s3.IBucket;
 }
 
 export class OutputsStack extends Stack {
@@ -52,6 +54,13 @@ export class OutputsStack extends Stack {
       new CfnOutput(this, 'CrmTableName', {
         value: props.table.tableName,
         exportName: `${cdk.Stack.of(this).stackName}:CrmTableName`,
+      });
+    }
+
+    if (props.bucket) {
+      new CfnOutput(this, 'BucketName', {
+        value: props.bucket.bucketName,
+        exportName: `${cdk.Stack.of(this).stackName}:BucketName`,
       });
     }
   }

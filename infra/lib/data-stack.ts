@@ -16,7 +16,8 @@ export class DataStack extends Stack {
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST, // Simplifies cost and scaling (on-demand)
-      pointInTimeRecovery: true, // Enables restore to any point in last 35 days
+      // Use modern PITR spec (deprecated field replaced by pointInTimeRecoverySpecification)
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
     });
 
     // GSI1: contacts by email (e.g., GSI1PK = CONTACT#EMAIL, GSI1SK = <email>)
