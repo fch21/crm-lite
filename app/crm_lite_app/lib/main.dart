@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:universal_html/html.dart' as html;
+import 'package:flutter/services.dart' show rootBundle;
 import 'contacts_page.dart';
 import 'contact_details_page.dart';
 import 'deals_page.dart';
@@ -53,18 +54,16 @@ bool _isExpired(String jwt) {
 }
 
 Future<void> loadConfig(WidgetRef ref) async {
-  // For simplicity in demo: try local asset first, then backend /config
+  // Single source of truth for MVP: Flutter asset file (works local and web)
   try {
-    final asset = await http.get(Uri.parse('assets/config.example.json'));
-    if (asset.statusCode == 200) {
-      final j = jsonDecode(asset.body);
-      ref.read(configProvider.notifier).state = AppConfig(
-        apiUrl: j['apiUrl'],
-        clientId: j['clientId'],
-        hostedUi: j['hostedUi'],
-      );
-      return;
-    }
+    final src = await rootBundle.loadString('assets/config.example.json');
+    final j = jsonDecode(src);
+    ref.read(configProvider.notifier).state = AppConfig(
+      apiUrl: j['apiUrl'],
+      clientId: j['clientId'],
+      hostedUi: j['hostedUi'],
+    );
+    return;
   } catch (_) {}
 }
 
@@ -100,6 +99,10 @@ class MyApp extends ConsumerWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
         appBarTheme: AppBarTheme(backgroundColor: brand, foregroundColor: Colors.white),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: brand,
+          foregroundColor: Colors.white,
+        ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: brand,

@@ -33,6 +33,15 @@ export class AuthStack extends Stack {
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
     });
 
+    // Optional extra callback/logout URLs (e.g., CloudFront domain) via CDK context
+    const extraCallback = this.node.tryGetContext('webCallbackUrl') as string | undefined;
+    const extraLogout = this.node.tryGetContext('webSignoutUrl') as string | undefined;
+
+    const callbackUrls = ['http://localhost:5173/callback'];
+    if (extraCallback) callbackUrls.push(extraCallback);
+    const logoutUrls = ['http://localhost:5173/'];
+    if (extraLogout) logoutUrls.push(extraLogout);
+
     // Create a User Pool Client configured for Authorization Code flow (PKCE in production)
     this.userPoolClient = this.userPool.addClient('UserPoolClient', {
       generateSecret: false, // PKCE requires a public client without a client secret
@@ -40,8 +49,9 @@ export class AuthStack extends Stack {
       oAuth: {
         // Enable Authorization Code for production (with PKCE) and Implicit for quick local testing only
         flows: { authorizationCodeGrant: true, implicitCodeGrant: true },
-        // Local/dev callback URL for testing the OAuth redirect flow
-        callbackUrls: ['http://localhost:5173/callback'],
+        // Callback/Logout URLs (localhost + optional CloudFront domain passed via context)
+        callbackUrls,
+        logoutUrls,
         // OpenID Connect scopes needed by most apps to identify the user
         scopes: [
           cognito.OAuthScope.OPENID,

@@ -63,6 +63,14 @@ export class ApiStack extends Stack {
       },
     });
 
+    // Allow-list CORS origins: localhost + optional public web origin(s) via context
+    const allowedOriginsCtx = this.node.tryGetContext('webAllowedOrigins') as string | undefined;
+    const parsedOrigins = (allowedOriginsCtx || '')
+      .split(',')
+      .map(o => o.trim())
+      .filter(o => o.length > 0);
+    if (!parsedOrigins.includes('http://localhost:5173')) parsedOrigins.push('http://localhost:5173');
+
     // Create a REST API to expose endpoints; good default for simple CRUD + healthchecks
     this.restApi = new apigw.RestApi(this, 'RestApi', {
       deployOptions: {

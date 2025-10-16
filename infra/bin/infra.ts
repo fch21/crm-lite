@@ -5,6 +5,7 @@ import { ApiStack } from '../lib/api-stack';
 import { OutputsStack } from '../lib/outputs-stack';
 import { DataStack } from '../lib/data-stack';
 import { StorageStack } from '../lib/storage-stack';
+import { WebStack } from '../lib/web-stack';
 
 const app = new cdk.App();
 
@@ -45,3 +46,7 @@ new OutputsStack(app, 'OutputsStack', {
   table: data.table,
   bucket: storage.bucket,
 });
+
+// 6) WebStack: Host the Flutter Web app on S3 (MVP hosting)
+// Provide runtime config to the web app (will be uploaded as config.json alongside the build)
+new WebStack(app, 'WebStack', { env });
